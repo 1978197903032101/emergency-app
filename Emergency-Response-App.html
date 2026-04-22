@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emergency Response</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E8001D;
+    --red-dark: #A80015;
+    --amber: #FF8C00;
+    --green: #00A651;
+    --blue: #4da6ff;
+    --bg: #0D0D0D;
+    --surface: #1A1A1A;
+    --surface2: #242424;
+    --border: #333;
+    --text: #F0F0F0;
+    --muted: #888;
+    --font-head: 'Barlow Condensed', sans-serif;
+    --font-body: 'Barlow', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+  }
+
+  /* ALERT BANNER */
+  .alert-bar {
+    background: var(--red);
+    color: white;
+    text-align: center;
+    padding: 8px;
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    animation: pulse-bar 2s ease-in-out infinite;
+    display: none;
+  }
+  .alert-bar.active { display: block; }
+  @keyframes pulse-bar {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 3px solid var(--red);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .hazard-icon {
+    width: 44px; height: 44px;
+    background: var(--red);
+    clip-path: polygon(50% 0%, 100% 87%, 0% 87%);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .hazard-icon::after {
+    content: '!';
+    position: absolute;
+    color: white;
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 20px;
+    top: 14px;
+  }
+  .header-title h1 {
+    font-family: var(--font-head);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: white;
+    line-height: 1;
+  }
+  .header-title p {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .incident-time { text-align: right; font-family: var(--font-head); }
+  .incident-time .time-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .incident-time .time-val { font-size: 22px; font-weight: 700; color: var(--amber); letter-spacing: 1px; }
+  .incident-time .date-val { font-size: 12px; color: var(--muted); }
+
+  /* TRIGGER BUTTON */
+  .trigger-section { padding: 16px 20px; display: flex; gap: 10px; }
+  .btn-trigger {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--font-head);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-trigger.activate { background: var(--red); color: white; }
+  .btn-trigger.activate:hover { background: #c0001a; transform: scale(1.02); }
+  .btn-trigger.standdown { background: var(--green); color: white; display: none; }
+  .btn-trigger.standdown:hover { background: #008541; }
+  .btn-trigger.standdown.visible { display: block; }
+
+  /* MAIN */
+  .main { padding: 0 20px 30px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* CARDS */
+  .incident-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-head);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  .card-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field-group { display: flex; flex-direction: column; gap: 4px; }
+  .field-group.full { grid-column: 1 / -1; }
+  .field-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .field-input, .field-select, .field-textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .field-input:focus, .field-select:focus, .field-textarea:focus {
+    outline: none;
+    border-color: var(--amber);
+  }
+  .field-select option { background: #1a1a1a; }
+  .field-textarea { resize: vertical; min-height: 70px; }
+
+  /* ROLES */
+  .role-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .role-row:last-child { border-bottom: none; }
+  .role-badge {
+    font-family: var(--font-head);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    min-width: 90px;
+    text-align: center;
+  }
+  .role-badge.commander { background: #E8001D22; color: var(--red); border: 1px solid var(--red); }
+  .role-badge.dem { background: #FF8C0022; color: var(--amber); border: 1px solid var(--amber); }
+  .role-badge.firstaid { background: #00A65122; color: var(--green); border: 1px solid var(--green); }
+  .role-badge.warden { background: #0077FF22; color: #4da6ff; border: 1px solid #0077FF; }
+  .role-select {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+  }
+  .role-status {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .role-status.confirmed { background: var(--green); border-color: var(--green); }
+
+  /* HEADCOUNT */
+  .headcount-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .count-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    text-align: center;
+  }
+  .count-box .count-num {
+    font-family: var(--font-head);
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text);
+  }
+  .count-box .count-label {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .count-box.safe .count-num { color: var(--green); }
+  .count-box.missing .count-num { color: var(--red); }
+  .count-box.total .count-num { color: var(--amber); }
+
+  .count-controls { display: flex; gap: 8px; margin-top: 10px; }
+  .count-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .count-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* SURVEY RESPONSE LINE (inside headcount card) */
+  .survey-line {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .survey-line-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .survey-line-head .survey-summary {
+    font-family: var(--font-head);
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+  .survey-line-head .survey-toggle {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .survey-line-body {
+    display: none;
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .survey-line-body.open { display: block; }
+  .survey-resp-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 12px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .survey-resp-row:last-child { border-bottom: none; }
+  .survey-resp-row .resp-status {
+    font-family: var(--font-head);
+    font-weight: 600;
+    letter-spacing: 1px;
+    font-size: 10px;
+  }
+  .survey-resp-row .resp-status.safe { color: var(--green); }
+  .survey-resp-row .resp-status.offsite { color: var(--blue); }
+  .survey-resp-row .resp-status.none { color: var(--red); }
+
+  /* VISITORS CARD */
+  .visitor-row { display: flex; gap: 8px; align-items: center; }
+
+  /* CHECKLIST */
+  .checklist { display: flex; flex-direction: column; gap: 6px; }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .check-item:hover { border-color: #555; }
+  .check-item.done { border-color: var(--green); background: #00a65110; }
+  .check-box {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    transition: all 0.2s;
+  }
+  .check-item.done .check-box { background: var(--green); border-color: var(--green); }
+  .check-text { font-size: 13px; flex: 1; }
+  .check-item.done .check-text { color: var(--muted); text-decoration: line-through; }
+  .check-priority {
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+  .check-priority.high { background: #E8001D22; color: var(--red); }
+  .check-priority.med { background: #FF8C0022; color: var(--amber); }
+  .check-priority.low { background: #ffffff11; color: var(--muted); }
+
+  /* LOG */
+  .log-entry {
+    font-size: 12px;
+    padding: 8px 12px;
+    background: var(--bg);
+    border-left: 3px solid var(--border);
+    border-radius: 0 4px 4px 0;
+    margin-bottom: 6px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .log-time { color: var(--amber); font-family: var(--font-head); font-weight: 600; flex-shrink: 0; }
+  .log-text { color: var(--muted); }
+  .log-container { max-height: 180px; overflow-y: auto; }
+
+  /* EXPORT */
+  .btn-export {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    border-radius: 6px;
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .btn-export:hover { background: var(--amber); color: black; }
+
+  /* STATUS PILL */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .status-pill.standby { background: #ffffff11; color: var(--muted); border: 1px solid var(--border); }
+  .status-pill.active { background: #E8001D22; color: var(--red); border: 1px solid var(--red); animation: pulse-pill 1.5s ease-in-out infinite; }
+  .status-pill.resolved { background: #00A65122; color: var(--green); border: 1px solid var(--green); }
+  @keyframes pulse-pill { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  /* SHOP PICKER */
+  .shop-bar {
+    padding: 10px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .shop-bar label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .shop-bar select {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 10px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+  }
+  .shop-bar select:focus { outline: none; border-color: var(--amber); }
+  .shop-bar .shop-hint {
+    font-size: 10px;
+    color: var(--amber);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: none;
+  }
+  .shop-bar.needs-shop .shop-hint { display: inline; }
+  .btn-trigger.activate:disabled {
+    background: #555;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="alert-bar" id="alertBar">EMERGENCY INCIDENT ACTIVE - ALL PERSONNEL FOLLOW EMERGENCY PROCEDURES</div>
+
+<div class="header">
+  <div class="header-left">
+    <div class="hazard-icon"></div>
+    <div class="header-title">
+      <h1>EMERGENCY RESPONSE</h1>
+      <p>Oil &amp; Gas R&amp;M - Site Control</p>
+    </div>
+  </div>
+  <div class="incident-time">
+    <div class="time-label">Time</div>
+    <div class="time-val" id="clock">--:--</div>
+    <div class="date-val" id="dateval"></div>
+  </div>
+</div>
+
+<div class="shop-bar needs-shop" id="shopBar">
+  <label>Shop</label>
+  <select id="shopSelect" onchange="onShopChange()">
+    <option value="">- Select shop -</option>
+  </select>
+  <span class="shop-hint">Select a shop to enable declare</span>
+</div>
+
+<div class="trigger-section">
+  <button class="btn-trigger activate" id="btnActivate" onclick="activateIncident()" disabled>DECLARE INCIDENT</button>
+  <button class="btn-trigger standdown" id="btnStanddown" onclick="standDown()">STAND DOWN</button>
+</div>
+
+<div class="main">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; padding: 0 2px;">
+    <span class="status-pill standby" id="statusPill"><span class="status-dot"></span> STANDBY</span>
+    <span style="font-size:11px; color:var(--muted);" id="incidentIdLabel"></span>
+  </div>
+
+  <!-- INCIDENT DETAILS -->
+  <div class="incident-card">
+    <div class="card-header"><span class="dot"></span> INCIDENT DETAILS</div>
+    <div class="card-body">
+      <div class="field-row">
+        <div class="field-group">
+          <div class="field-label">Incident Type</div>
+          <select class="field-select" id="incidentType" onchange="logChange('Incident type set to: ' + this.value)">
+            <option value="">- Select -</option>
+            <option>Fire</option>
+            <option>Medical Emergency</option>
+            <option>HAZMAT / Spill</option>
+            <option>Workplace Injury</option>
+            <option>Interception</option>
+            <option>Intruder / Threat</option>
+            <option>Gas Leak</option>
+            <option>Bomb Threat</option>
+            <option>Suspicious Package</option>
+            <option>Structural Damage</option>
+            <option>Drill</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Severity Level</div>
+          <select class="field-select" id="severity" onchange="logChange('Severity set to: ' + this.value)">
+            <option value="">- Select -</option>
+            <option>Level 1 - Minor</option>
+            <option>Level 2 - Significant</option>
+            <option>Level 3 - Major</option>
+            <option>Level 4 - Catastrophic</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <div class="field-label">Location / Area</div>
+          <input class="field-input" id="location" type="text" placeholder="e.g. Tank Farm B, Unit 3" oninput="logChange('Location updated')">
+        </div>
+        <div class="field-group">
+          <div class="field-label">Muster Point</div>
+          <select class="field-select" id="muster">
+            <option>Main Muster Area</option>
+            <option>Secondary Muster Area</option>
+            <option>Main Shelter</option>
+            <option>Secondary Shelter</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-group full">
+        <div class="field-label">Brief Description</div>
+        <textarea class="field-textarea" id="description" placeholder="Describe the incident..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY ROLES -->
+  <div class="incident-card">
+    <div class="card-header"><span class="dot" style="background:var(--amber)"></span> KEY ROLES ASSIGNED</div>
+    <div class="card-body" style="padding:10px 14px;">
+
+      <div class="role-row">
+        <span class="role-badge commander">IC</span>
+        <select class="role-select" id="roleIC" onchange="logChange('Incident Commander assigned: ' + this.value)">
+          <option value="">- Assign Incident Commander -</option>
+        </select>
+        <div class="role-status" id="statusIC" onclick="toggleConfirm('IC')" title="Confirm on-site">-</div>
+      </div>
+
+      <div class="role-row">
+        <span class="role-badge dem">DEM</span>
+        <select class="role-select" id="roleDEM" onchange="logChange('DEM POC assigned: ' + this.value)">
+          <option value="">- Assign DEM POC -</option>
+        </select>
+        <div class="role-status" id="statusDEM" onclick="toggleConfirm('DEM')" title="Confirm on-site">-</div>
+      </div>
+
+      <div class="role-row">
+        <span class="role-badge firstaid">FA 1</span>
+        <select class="role-select" id="roleFA1" onchange="logChange('First Aider 1 assigned: ' + this.value)">
+          <option value="">- Assign First Aider -</option>
+        </select>
+        <div class="role-status" id="statusFA1" onclick="toggleConfirm('FA1')" title="Confirm on-site">-</div>
+      </div>
+
+      <div class="role-row">
+        <span class="role-badge firstaid">FA 2</span>
+        <select class="role-select" id="roleFA2" onchange="logChange('First Aider 2 assigned: ' + this.value)">
+          <option value="">- Assign First Aider (Backup) -</option>
+        </select>
+        <div class="role-status" id="statusFA2" onclick="toggleConfirm('FA2')" title="Confirm on-site">-</div>
+      </div>
+
+      <div class="role-row">
+        <span class="role-badge warden">FW 1</span>
+        <select class="role-select" id="roleFW1" onchange="logChange('Fire Warden 1 assigned: ' + this.value)">
+          <option value="">- Assign Fire Warden -</option>
+        </select>
+        <div class="role-status" id="statusFW1" onclick="toggleConfirm('FW1')" title="Confirm on-site">-</div>
+      </div>
+
+      <div class="role-row">
+        <span class="role-badge warden">FW 2</span>
+        <select class="role-select" id="roleFW2" onchange="logChange('Fire Warden 2 assigned: ' + this.value)">
+          <option value="">- Assign Fire Warden (Backup) -</option>
+        </select>
+        <div class="role-status" id="statusFW2" onclick="toggleConfirm('FW2')" title="Confirm on-site">-</div>
+      </div>
+
+      <p style="font-size:10px; color:var(--muted); margin-top:8px;">Tap circle to confirm person is on-site and briefed. Names load from the SiteStaff SharePoint list.</p>
+    </div>
+  </div>
+
+  <!-- HEADCOUNT (+ survey responses line) -->
+  <div class="incident-card">
+    <div class="card-header"><span class="dot" style="background:var(--green)"></span> PERSONNEL HEADCOUNT</div>
+    <div class="card-body">
+      <div class="headcount-grid">
+        <div class="count-box total">
+          <div class="count-num" id="countTotal">0</div>
+          <div class="count-label">Total On-Site</div>
+        </div>
+        <div class="count-box safe">
+          <div class="count-num" id="countSafe">0</div>
+          <div class="count-label">Accounted For</div>
+        </div>
+        <div class="count-box missing">
+          <div class="count-num" id="countMissing">0</div>
+          <div class="count-label">Unaccounted</div>
+        </div>
+      </div>
+      <div class="count-controls">
+        <button class="count-btn" onclick="adjustCount('total', -1)">Total -</button>
+        <button class="count-btn" onclick="adjustCount('total', 1)">Total +</button>
+        <button class="count-btn" onclick="adjustCount('safe', -1)">Safe -</button>
+        <button class="count-btn" onclick="adjustCount('safe', 1)">Safe +</button>
+      </div>
+
+      <!-- SURVEY RESPONSES (appears below manual count, inside same card) -->
+      <div class="survey-line" id="surveyLine">
+        <div class="survey-line-head" onclick="toggleSurveyList()">
+          <span class="survey-summary" id="surveySummary">Survey: standby</span>
+          <span class="survey-toggle" id="surveyToggle">view names &#9662;</span>
+        </div>
+        <div class="survey-line-body" id="surveyBody"></div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <div class="field-label" style="margin-bottom:5px;">Missing / Unaccounted Names</div>
+        <textarea class="field-textarea" id="missingNames" placeholder="List names of unaccounted personnel..." style="min-height:50px;"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISITORS -->
+  <div class="incident-card">
+    <div class="card-header"><span class="dot" style="background:var(--blue)"></span> VISITORS ON-SITE</div>
+    <div class="card-body">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="field-label" style="flex:1;">Visitor count (adds name fields below)</span>
+        <button class="count-btn" onclick="adjustVisitors(-1)" style="max-width:60px;">-</button>
+        <div class="count-num" id="visitorCount" style="min-width:40px; text-align:center; font-size:24px; color:var(--blue);">0</div>
+        <button class="count-btn" onclick="adjustVisitors(1)" style="max-width:60px;">+</button>
+      </div>
+      <div id="visitorNames" style="display:flex; flex-direction:column; gap:6px; margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- EMERGENCY CHECKLIST -->
+  <div class="incident-card">
+    <div class="card-header"><span class="dot" style="background:#4da6ff"></span> EMERGENCY ACTIONS CHECKLIST</div>
+    <div class="card-body">
+      <div class="checklist" id="checklist"></div>
+    </div>
+  </div>
+
+  <!-- EXTERNAL CONTACTS -->
+  <div class="incident-card">
+    <div class="card-header"><span class="dot" style="background:var(--amber)"></span> EXTERNAL NOTIFICATIONS</div>
+    <div class="card-body">
+      <div class="checklist" id="contactChecklist"></div>
+    </div>
+  </div>
+
+  <!-- INCIDENT LOG -->
+  <div class="incident-card">
+    <div class="card-header"><span class="dot"></span> INCIDENT LOG</div>
+    <div class="card-body">
+      <div class="log-container" id="logContainer">
+        <div class="log-entry">
+          <span class="log-time">READY</span>
+          <span class="log-text">System initialised - standby mode active</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-export" onclick="exportReport()">EXPORT INCIDENT REPORT</button>
+</div>
+
+<script>
+// ============================================================
+// FLOW CONFIG - paste URLs here after building flows
+// See POWER-AUTOMATE-SETUP.md
+// ============================================================
+const CONFIG = {
+  FLOW_GET_DATA:   'https://defaultdd63fb6007f64d968d40ebeca61a52.4e.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/5a46955405574926a62bb77b10307bfe/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=sCIfhYJiDbeGOnO24EH_i--VJ0q3Y1XbydnZ5s4DlOQ',
+  FLOW_GET_STAFF:  'https://defaultdd63fb6007f64d968d40ebeca61a52.4e.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/c5277ac0f7db4b81bc63a770c34f60a3/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=kc1WbAM4B7jB2Y9BdoruolrLf38VFRM8flxsBIWddog',
+  FLOW_DECLARE:    'https://defaultdd63fb6007f64d968d40ebeca61a52.4e.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/1daccbf0facf4c9c8858224ed68a0cfc/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=BMULRpxscIbv7y-PQO0QTiyYCeLl7pdCwACYoTf8t4I',
+  FLOW_STAND_DOWN: 'https://defaultdd63fb6007f64d968d40ebeca61a52.4e.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/9956d9be3a7642c286fd6fb355fc5590/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=2OSggRNYpwmweTzFon9cntKF3jNaLU1e7XCkfYPObEM',
+  FLOW_GET_RESPONSES: 'https://defaultdd63fb6007f64d968d40ebeca61a52.4e.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/39d60da85a394c97b143f1bd4bb401aa/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=GaUoSUqdHZsbnRwX5L-hZWUr_GcbOon3EmUP_z1fYDw',
+  FLOW_CHECK_ACTIVE: 'https://defaultdd63fb6007f64d968d40ebeca61a52.4e.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/f3d858001cbb4902a88c1cfbf432796e/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=rkRtZkbW9yP_VBze8TAl955hcu9cb8ZHBE4GAEwDdgM',
+  REFRESH_MS: 30000,
+  SHOP_STORAGE_KEY: 'emergencyResponse.shopId',
+};
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.getHours().toString().padStart(2,'0') + ':' +
+    now.getMinutes().toString().padStart(2,'0');
+  var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  var offset = -now.getTimezoneOffset() / 60;
+  var tzLabel = 'UTC' + (offset >= 0 ? '+' : '') + offset;
+  document.getElementById('dateval').textContent =
+    now.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) + ' • ' + tzLabel;
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ============================================================
+// STATE
+// ============================================================
+let incidentActive = false;
+let incidentStart = null;
+let incidentId = null;
+const counts = { total: 0, safe: 0 };
+const confirmed = {};
+let refreshTimer = null;
+let staffNames = [];     // ['John Mackay', ...] - scoped to current shop
+let surveyResponses = []; // [{ name, status }]
+let visitors = [];        // [{ name, accountedFor }]
+let shops = [];           // [{ id, name }]
+let currentShopId = null;
+
+// ============================================================
+// CHECKLIST DATA
+// ============================================================
+const checklistItems = [
+  { text: 'Sound alarm / alert all personnel', priority: 'high' },
+  { text: 'Call emergency services if required (000 / local number)', priority: 'high' },
+  { text: 'Notify Incident Commander', priority: 'high' },
+  { text: 'Evacuate affected area to muster point', priority: 'high' },
+  { text: 'Begin personnel headcount at muster point', priority: 'high' },
+  { text: 'Account for all contractors and visitors', priority: 'high' },
+  { text: 'Isolate energy sources / process shutdown initiated', priority: 'med' },
+  { text: 'Deploy first aid resources if injuries reported', priority: 'med' },
+  { text: 'Secure scene and restrict access', priority: 'med' },
+  { text: 'Contact on-call supervisor / management', priority: 'med' },
+  { text: 'Begin incident log documentation', priority: 'med' },
+  { text: 'Preserve scene for investigation (if safe)', priority: 'low' },
+  { text: 'All personnel confirmed accounted for', priority: 'high' },
+];
+const contactItems = [
+  { text: 'Emergency Services (Fire / Ambulance / Police)', priority: 'high' },
+  { text: 'Company Emergency Line notified', priority: 'high' },
+  { text: 'HSE / Regulatory Authority', priority: 'med' },
+  { text: 'Environmental response team', priority: 'med' },
+  { text: 'Insurance / Risk Management notified', priority: 'low' },
+  { text: 'Next-of-kin contacted (if casualties)', priority: 'high' },
+];
+function renderChecklist(items, containerId) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  items.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'check-item';
+    div.id = containerId + '_item_' + i;
+    div.onclick = () => toggleCheck(containerId, i, item.text);
+    div.innerHTML = '<div class="check-box">&#10003;</div><span class="check-text"></span><span class="check-priority ' + item.priority + '">' + item.priority.toUpperCase() + '</span>';
+    div.querySelector('.check-text').textContent = item.text;
+    c.appendChild(div);
+  });
+}
+const checkState = {};
+function toggleCheck(cid, i, text) {
+  const key = cid + '_' + i;
+  const el = document.getElementById(cid + '_item_' + i);
+  checkState[key] = !checkState[key];
+  el.classList.toggle('done', checkState[key]);
+  if (checkState[key]) addLog('[DONE] ' + text);
+}
+renderChecklist(checklistItems, 'checklist');
+renderChecklist(contactItems, 'contactChecklist');
+
+// ============================================================
+// HTTP helpers
+// ============================================================
+async function apiPost(url, body) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const txt = await r.text();
+  try { return JSON.parse(txt); } catch (_) { return {}; }
+}
+async function apiGetData(params) {
+  if (!CONFIG.FLOW_GET_DATA) throw new Error('No URL');
+  const r = await fetch(CONFIG.FLOW_GET_DATA, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params || {}),
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const txt = await r.text();
+  try { return JSON.parse(txt); } catch (_) { return {}; }
+}
+
+// Parse raw SharePoint response into clean format
+function parseFlowResponse(raw) {
+  // If raw is already in {shops, staff, responses} format, use it
+  if (raw && raw.shops) return raw;
+  // If raw is an array, figure out what it is based on the fields
+  if (Array.isArray(raw) && raw.length > 0) {
+    if (raw[0].ShopId !== undefined && raw[0].TeamsTeamId !== undefined) {
+      // It's the Shops list
+      return { shops: raw.map(function(r) { return { id: r.ShopId, name: r.Title, teamId: r.TeamsTeamId, channelId: r.TeamsChannelId }; }) };
+    }
+    if (raw[0].IncidentId !== undefined) {
+      // It's the Responses list
+      var statusVal = '';
+      return { responses: raw.map(function(r) {
+        statusVal = r.Status ? (typeof r.Status === 'object' ? r.Status.Value : r.Status) : '';
+        return { name: r.Title, status: statusVal };
+      }) };
+    }
+    // Otherwise assume it's staff
+    return { staff: raw.map(function(r) { return r.Title; }) };
+  }
+  return raw || {};
+}
+
+// ============================================================
+// SHOPS + STAFF (populates shop picker and role dropdowns)
+// ============================================================
+async function loadShops() {
+  if (!CONFIG.FLOW_GET_DATA) return;
+  try {
+    var raw = await apiGetData({});
+    var data = parseFlowResponse(raw);
+    shops = data.shops || [];
+    populateShopDropdown();
+    // Restore previous selection from localStorage
+    var saved = null;
+    try { saved = localStorage.getItem(CONFIG.SHOP_STORAGE_KEY); } catch (_) {}
+    if (saved && shops.find(function(s) { return s.id === saved; })) {
+      document.getElementById('shopSelect').value = saved;
+      await applyShopSelection(saved);
+    }
+    addLog('Shops loaded: ' + shops.length);
+  } catch (e) {
+    addLog('Shops load failed: ' + e.message);
+  }
+}
+
+function populateShopDropdown() {
+  const sel = document.getElementById('shopSelect');
+  sel.innerHTML = '<option value="">- Select shop -</option>';
+  shops.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = s.name;
+    sel.appendChild(opt);
+  });
+}
+
+async function onShopChange() {
+  const id = document.getElementById('shopSelect').value;
+  await applyShopSelection(id);
+  if (id) {
+    try { localStorage.setItem(CONFIG.SHOP_STORAGE_KEY, id); } catch (_) {}
+  }
+}
+
+async function applyShopSelection(id) {
+  currentShopId = id || null;
+  const bar = document.getElementById('shopBar');
+  const btn = document.getElementById('btnActivate');
+  if (currentShopId) {
+    bar.classList.remove('needs-shop');
+    btn.disabled = false;
+    await loadStaffForShop(currentShopId);
+    await checkActiveIncident(currentShopId);
+  } else {
+    bar.classList.add('needs-shop');
+    btn.disabled = true;
+    staffNames = [];
+    populateRoleDropdowns();
+  }
+}
+
+async function checkActiveIncident(shopId) {
+  if (!CONFIG.FLOW_CHECK_ACTIVE) return;
+  // If local state already has an active incident matching a SharePoint record, don't prompt
+  if (incidentActive && incidentId) return;
+  try {
+    var r = await fetch(CONFIG.FLOW_CHECK_ACTIVE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shopId: shopId }),
+    });
+    if (!r.ok) return;
+    var data = JSON.parse(await r.text());
+    var items = Array.isArray(data) ? data : (data.value || []);
+    if (items.length > 0) {
+      var existing = items[0];
+      var existingId = existing.Title;
+      if (confirm('An incident is already ACTIVE for this shop (ID: ' + existingId + ').\n\nClick OK to join the active incident. Click Cancel to ignore.')) {
+        incidentActive = true;
+        incidentId = existingId;
+        incidentStart = new Date(existing.DeclaredAtUtc || existing.Created);
+        document.getElementById('alertBar').classList.add('active');
+        document.getElementById('btnActivate').style.display = 'none';
+        document.getElementById('btnStanddown').classList.add('visible');
+        var pill = document.getElementById('statusPill');
+        pill.className = 'status-pill active';
+        pill.innerHTML = '<span class="status-dot"></span> INCIDENT ACTIVE';
+        document.getElementById('incidentIdLabel').textContent = incidentId;
+        addLog('Joined active incident: ' + incidentId);
+        startRefresh();
+        renderSurveyLine();
+      }
+    }
+  } catch (e) {
+    // silent
+  }
+}
+
+async function loadStaffForShop(shopId) {
+  if (!CONFIG.FLOW_GET_STAFF) return;
+  try {
+    var r = await fetch(CONFIG.FLOW_GET_STAFF, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var raw = JSON.parse(await r.text());
+    // raw is either {value:[...]} or just an array
+    var items = Array.isArray(raw) ? raw : (raw.value || []);
+    // Filter to current shop
+    staffNames = items
+      .filter(function(item) { return (item.ShopId || item.field_2 || item.field_1) === shopId; })
+      .map(function(item) { return item.Title; });
+    populateRoleDropdowns();
+    addLog('Staff loaded for shop: ' + staffNames.length + ' names');
+  } catch (e) {
+    addLog('Staff load failed: ' + e.message);
+  }
+}
+
+function populateRoleDropdowns() {
+  ['roleIC','roleDEM','roleFA1','roleFA2','roleFW1','roleFW2'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const currentVal = sel.value;
+    const placeholder = sel.options[0];
+    sel.innerHTML = '';
+    sel.appendChild(placeholder);
+    staffNames.forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      sel.appendChild(opt);
+    });
+    if (currentVal) sel.value = currentVal;
+  });
+}
+
+// ============================================================
+// SURVEY RESPONSES (auto-refresh while incident active)
+// ============================================================
+function startRefresh() {
+  if (refreshTimer) return;
+  refreshSurvey();
+  refreshTimer = setInterval(refreshSurvey, CONFIG.REFRESH_MS);
+}
+function stopRefresh() {
+  clearInterval(refreshTimer);
+  refreshTimer = null;
+}
+async function refreshSurvey() {
+  if (!CONFIG.FLOW_GET_RESPONSES || !incidentId) return;
+  try {
+    var r = await fetch(CONFIG.FLOW_GET_RESPONSES, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (!r.ok) return;
+    var raw = JSON.parse(await r.text());
+    var items = Array.isArray(raw) ? raw : (raw.value || []);
+    // Filter to current incident and get latest response per person
+    var byPerson = {};
+    items.forEach(function(item) {
+      if (item.IncidentId === incidentId || item.field_2 === incidentId) {
+        var name = item.Title || '';
+        var status = item.Status ? (typeof item.Status === 'object' ? item.Status.Value : item.Status) : '';
+        byPerson[name.toLowerCase().trim()] = status;
+      }
+    });
+    surveyResponses = Object.keys(byPerson).map(function(key) {
+      return { name: key, status: byPerson[key] };
+    });
+    renderSurveyLine();
+  } catch (e) {
+    // silent
+  }
+}
+
+function renderSurveyLine() {
+  const total = staffNames.length;
+  const responded = surveyResponses.length;
+  document.getElementById('surveySummary').textContent =
+    incidentActive
+      ? 'Survey: ' + responded + ' of ' + total + ' responded'
+      : 'Survey: standby';
+
+  const body = document.getElementById('surveyBody');
+  body.innerHTML = '';
+
+  if (!incidentActive) return;
+
+  // One row per person in staff list, showing their response (or "no response")
+  const respMap = {};
+  surveyResponses.forEach(r => { respMap[r.name.toLowerCase().trim()] = r.status; });
+  staffNames.forEach(name => {
+    const row = document.createElement('div');
+    row.className = 'survey-resp-row';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = name;
+    const status = respMap[name.toLowerCase().trim()];
+    const statusSpan = document.createElement('span');
+    statusSpan.className = 'resp-status ' +
+      (status === 'In Safe Area' ? 'safe' :
+       status === 'Not on Site' ? 'offsite' : 'none');
+    statusSpan.textContent = status || 'NO RESPONSE';
+    row.appendChild(nameSpan);
+    row.appendChild(statusSpan);
+    body.appendChild(row);
+  });
+}
+
+function toggleSurveyList() {
+  const body = document.getElementById('surveyBody');
+  const toggle = document.getElementById('surveyToggle');
+  body.classList.toggle('open');
+  toggle.innerHTML = body.classList.contains('open') ? 'hide names &#9652;' : 'view names &#9662;';
+}
+
+// ============================================================
+// VISITORS
+// ============================================================
+function adjustVisitors(delta) {
+  const newCount = Math.max(0, visitors.length + delta);
+  while (visitors.length < newCount) visitors.push({ name: '', accountedFor: false });
+  while (visitors.length > newCount) visitors.pop();
+  document.getElementById('visitorCount').textContent = visitors.length;
+  renderVisitorFields();
+  if (delta !== 0) addLog('Visitor count set to ' + visitors.length);
+}
+function renderVisitorFields() {
+  const c = document.getElementById('visitorNames');
+  c.innerHTML = '';
+  visitors.forEach((v, i) => {
+    const row = document.createElement('div');
+    row.className = 'visitor-row';
+    const input = document.createElement('input');
+    input.className = 'field-input';
+    input.style.flex = '1';
+    input.placeholder = 'Visitor ' + (i+1) + ' - name / company';
+    input.value = v.name || '';
+    input.addEventListener('input', e => { visitors[i].name = e.target.value; });
+    const ack = document.createElement('div');
+    ack.className = 'role-status' + (v.accountedFor ? ' confirmed' : '');
+    ack.textContent = v.accountedFor ? '\u2713' : '-';
+    ack.title = 'Tap when visitor reaches muster point';
+    ack.addEventListener('click', () => toggleVisitorAck(i));
+    row.appendChild(input);
+    row.appendChild(ack);
+    c.appendChild(row);
+  });
+}
+function toggleVisitorAck(i) {
+  visitors[i].accountedFor = !visitors[i].accountedFor;
+  renderVisitorFields();
+  addLog('Visitor ' + (visitors[i].name || ('#' + (i+1))) + (visitors[i].accountedFor ? ' accounted for' : ' acknowledgement cleared'));
+}
+
+// ============================================================
+// HEADCOUNT (manual +/-)
+// ============================================================
+function adjustCount(type, delta) {
+  if (type === 'total') {
+    counts.total = Math.max(0, counts.total + delta);
+    if (counts.safe > counts.total) counts.safe = counts.total;
+  } else {
+    counts.safe = Math.max(0, Math.min(counts.total, counts.safe + delta));
+  }
+  document.getElementById('countTotal').textContent = counts.total;
+  document.getElementById('countSafe').textContent = counts.safe;
+  const missing = Math.max(0, counts.total - counts.safe);
+  document.getElementById('countMissing').textContent = missing;
+  if (delta !== 0) addLog('Headcount updated - Total: ' + counts.total + ', Accounted: ' + counts.safe + ', Unaccounted: ' + missing);
+}
+
+// ============================================================
+// ROLE CONFIRM
+// ============================================================
+function toggleConfirm(role) {
+  confirmed[role] = !confirmed[role];
+  const el = document.getElementById('status' + role);
+  el.classList.toggle('confirmed', confirmed[role]);
+  el.textContent = confirmed[role] ? '\u2713' : '-';
+  const sel = document.getElementById('role' + role);
+  const name = (sel && sel.value) || role;
+  addLog(confirmed[role] ? (name + ' confirmed on-site') : (name + ' confirmation cleared'));
+}
+
+// ============================================================
+// ACTIVATE / STAND DOWN
+// ============================================================
+async function activateIncident() {
+  if (incidentActive) return;
+  if (!currentShopId) {
+    alert('Select a shop first.');
+    return;
+  }
+  incidentActive = true;
+  incidentStart = new Date();
+  incidentId = 'INC-' + Date.now().toString().slice(-10);
+  document.getElementById('alertBar').classList.add('active');
+  document.getElementById('btnActivate').style.display = 'none';
+  document.getElementById('btnStanddown').classList.add('visible');
+  const pill = document.getElementById('statusPill');
+  pill.className = 'status-pill active';
+  pill.innerHTML = '<span class="status-dot"></span> INCIDENT ACTIVE';
+  document.getElementById('incidentIdLabel').textContent = incidentId;
+  const shopName = (shops.find(s => s.id === currentShopId) || {}).name || currentShopId;
+  addLog('*** INCIDENT DECLARED at ' + shopName + ' - ID: ' + incidentId + ' ***');
+
+  if (CONFIG.FLOW_DECLARE) {
+    try {
+      const res = await apiPost(CONFIG.FLOW_DECLARE, {
+        shopId: currentShopId,
+        incidentId: incidentId,
+        declaredAtUtc: incidentStart.toISOString(),
+        type: document.getElementById('incidentType').value || '',
+        severity: document.getElementById('severity').value || '',
+        location: document.getElementById('location').value || '',
+        muster: document.getElementById('muster').value,
+        description: document.getElementById('description').value || '',
+        incidentCommander: document.getElementById('roleIC').value || '',
+      });
+      if (res && res.incidentId) {
+        incidentId = res.incidentId;
+        document.getElementById('incidentIdLabel').textContent = incidentId;
+      }
+      addLog('Teams alert posted + SharePoint record + managers notified');
+    } catch (e) {
+      addLog('Declare flow failed: ' + e.message);
+    }
+  }
+  startRefresh();
+  renderSurveyLine();
+}
+
+async function standDown() {
+  if (!incidentActive) return;
+  if (!confirm('Confirm stand down? This will mark the incident as resolved.')) return;
+  incidentActive = false;
+  document.getElementById('alertBar').classList.remove('active');
+  document.getElementById('btnActivate').style.display = '';
+  document.getElementById('btnStanddown').classList.remove('visible');
+  const pill = document.getElementById('statusPill');
+  pill.className = 'status-pill resolved';
+  pill.innerHTML = '<span class="status-dot"></span> RESOLVED';
+  addLog('*** STAND DOWN DECLARED - All clear ***');
+
+  if (CONFIG.FLOW_STAND_DOWN) {
+    try {
+      await apiPost(CONFIG.FLOW_STAND_DOWN, {
+        shopId: currentShopId,
+        incidentId: incidentId,
+        standDownAtUtc: new Date().toISOString(),
+      });
+      addLog('Stand-down posted');
+    } catch (e) {
+      addLog('Stand-down flow failed: ' + e.message);
+    }
+  }
+  stopRefresh();
+  renderSurveyLine();
+}
+
+// ============================================================
+// LOG
+// ============================================================
+function addLog(msg) {
+  const now = new Date();
+  const t = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  const container = document.getElementById('logContainer');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  const timeSpan = document.createElement('span');
+  timeSpan.className = 'log-time';
+  timeSpan.textContent = t;
+  const textSpan = document.createElement('span');
+  textSpan.className = 'log-text';
+  textSpan.textContent = msg;
+  entry.appendChild(timeSpan);
+  entry.appendChild(textSpan);
+  container.prepend(entry);
+}
+function logChange(msg) { addLog(msg); }
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportReport() {
+  const now = new Date();
+  const lines = [
+    '========================================',
+    '       EMERGENCY INCIDENT REPORT        ',
+    '========================================',
+    'Incident ID:    ' + (incidentId || 'NOT DECLARED'),
+    'Shop:           ' + ((shops.find(s => s.id === currentShopId) || {}).name || currentShopId || 'Not selected'),
+    'Date:           ' + now.toLocaleDateString('en-GB'),
+    'Time Generated: ' + now.toLocaleTimeString('en-GB') + ' (local, ' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')',
+    'Time (UTC):     ' + now.toISOString().replace('T',' ').slice(0,19) + ' UTC',
+    'Status:         ' + (incidentActive ? 'ACTIVE' : 'RESOLVED/STANDBY'),
+    '',
+    '--- INCIDENT DETAILS ---',
+    'Type:           ' + (document.getElementById('incidentType').value || 'Not specified'),
+    'Severity:       ' + (document.getElementById('severity').value || 'Not specified'),
+    'Location:       ' + (document.getElementById('location').value || 'Not specified'),
+    'Muster Point:   ' + document.getElementById('muster').value,
+    'Description:    ' + (document.getElementById('description').value || 'None'),
+    '',
+    '--- KEY ROLES ---',
+    'Incident Commander: ' + (document.getElementById('roleIC').value || 'Unassigned') + (confirmed['IC']?' [CONFIRMED]':''),
+    'DEM POC:            ' + (document.getElementById('roleDEM').value || 'Unassigned') + (confirmed['DEM']?' [CONFIRMED]':''),
+    'First Aider 1:      ' + (document.getElementById('roleFA1').value || 'Unassigned') + (confirmed['FA1']?' [CONFIRMED]':''),
+    'First Aider 2:      ' + (document.getElementById('roleFA2').value || 'Unassigned') + (confirmed['FA2']?' [CONFIRMED]':''),
+    'Fire Warden 1:      ' + (document.getElementById('roleFW1').value || 'Unassigned') + (confirmed['FW1']?' [CONFIRMED]':''),
+    'Fire Warden 2:      ' + (document.getElementById('roleFW2').value || 'Unassigned') + (confirmed['FW2']?' [CONFIRMED]':''),
+    '',
+    '--- HEADCOUNT ---',
+    'Total On-Site:    ' + counts.total,
+    'Accounted For:    ' + counts.safe,
+    'Unaccounted:      ' + Math.max(0, counts.total - counts.safe),
+    'Missing Names:    ' + (document.getElementById('missingNames').value || 'None'),
+    '',
+    '--- SURVEY RESPONSES ---',
+  ];
+  if (surveyResponses.length === 0) {
+    lines.push('(none)');
+  } else {
+    surveyResponses.forEach(r => {
+      lines.push(r.status.padEnd(15, ' ') + ' ' + r.name);
+    });
+  }
+  lines.push('');
+  lines.push('--- VISITORS ---');
+  if (visitors.length === 0) {
+    lines.push('(none)');
+  } else {
+    visitors.forEach((v, i) => {
+      lines.push((i+1) + '. ' + (v.name || '(unnamed)') + ' - ' + (v.accountedFor ? 'ACCOUNTED FOR' : 'NOT YET ACCOUNTED'));
+    });
+  }
+  lines.push('');
+  lines.push('--- INCIDENT LOG ---');
+  document.querySelectorAll('#logContainer .log-entry').forEach(e => {
+    const t = e.querySelector('.log-time').textContent;
+    const msg = e.querySelector('.log-text').textContent;
+    lines.push('[' + t + '] ' + msg);
+  });
+  lines.push('', '========================================');
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'IncidentReport_' + (incidentId || 'DRAFT') + '_' + now.toISOString().slice(0,10) + '.txt';
+  a.click();
+  addLog('Incident report exported');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadShops();
+renderSurveyLine();
+</script>
+</body>
+</html>
